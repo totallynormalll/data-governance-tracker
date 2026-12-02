@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Резервные копии{% endblock %}
+{% block content %}
+<div class="page-header mb-4">
+  <h1 class="h3 mb-1">Резервное копирование</h1>
+  <p class="text-muted mb-0">Полные и инкрементальные копии, проверка целостности и восстановление</p>
+</div>
+<div class="d-flex gap-2 mb-4">
+  {% for kind, label in [('full', 'Создать полную копию'), ('incremental', 'Создать инкрементальную копию')] %}
+  <form method="post" action="{{ url_for('ops.create_backup') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="kind" value="{{ kind }}">
+    <button class="btn btn-{{ 'primary' if kind == 'full' else 'outline-primary' }}" type="submit">{{ label }}</button>
+  </form>
+  {% endfor %}
+</div>
+<div class="card mb-4"><div class="table-responsive"><table class="table mb-0 align-middle">
+  <thead><tr><th>Дата</th><th>Тип</th><th>Строк</th><th>Размер, Б</th><th>SHA-256</th><th></th></tr></thead>
+  <tbody>
+  {% for b in items %}
+    <tr>
+      <td>{{ b.created_at }}</td>
+      <td>{{ 'Полная' if b.kind == 'full' else 'Инкрементальная' }}</td>
+      <td>{{ b.rows }}</td><td>{{ b.size }}</td>
+      <td><code>{{ b.sha256[:12] }}…</code></td>
+      <td class="text-end">
+        <form method="post" action="{{ url_for('ops.verify_backup', backup_id=b.id) }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-secondary">Проверить</button></form>
+        <form method="post" action="{{ url_for('ops.restore_backup', backup_id=b.id) }}" class="d-inline"
+              onsubmit="return confirm('Текущие данные будут заменены данными из копии. Продолжить?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-danger">Восстановить</button></form>
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="6" class="text-muted">Копий пока нет</td></tr>{% endfor %}
+  </tbody></table></div></div>
+<div class="card"><div class="card-header">Последние события в документном хранилище</div>
+  <ul class="list-group list-group-flush">
+  {% for e in events %}
+    <li class="list-group-item small"><b>{{ e.timestamp }}</b> · {{ e.entity_type }} · {{ e.action }} · {{ e.details }}</li>
+  {% else %}<li class="list-group-item text-muted">Событий пока нет</li>{% endfor %}
+  </ul></div>
+{% endblock %}
