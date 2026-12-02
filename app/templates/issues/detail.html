@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import severity_badge, issue_status_badge with context %}
+{% block title %}{{ issue.title }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="{{ url_for('issues.list_issues') }}">Проблемы качества</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('assets.detail', asset_id=issue.data_asset_id) }}">{{ issue.data_asset.name }}</a></li>
+    <li class="breadcrumb-item active">Проблема №{{ issue.id }}</li>
+  </ol>
+</nav>
+
+<div class="page-header d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-2">{{ issue.title }}</h1>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      {{ severity_badge(issue.severity) }}
+      {{ issue_status_badge(issue.status) }}
+      {% if issue.is_overdue %}<span class="badge text-bg-danger">просрочено</span>{% endif %}
+    </div>
+  </div>
+  {% if can_edit %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('issues.edit', issue_id=issue.id) }}">Редактировать</a>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header">Описание проблемы</div>
+      <div class="card-body text-secondary pre-line">{{ issue.description or 'Подробное описание не заполнено.' }}</div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">История обработки</div>
+      <ul class="list-group list-group-flush">
+        {% for entry in history %}
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between">
+              <span class="fw-semibold">{{ AUDIT_ACTION_LABELS.get(entry.action, entry.action)|capitalize }}</span>
+              <span class="small text-muted">{{ entry.changed_at|datetime_ru }}</span>
+            </div>
+            <div class="small text-muted">{{ entry.details }}{% if entry.user %} · {{ entry.user.full_name }}{% endif %}</div>
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted small">История пуста.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-4">
+      <div class="card-header">Параметры</div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between"><span>Набор данных</span>
+          <a href="{{ url_for('assets.detail', asset_id=issue.data_asset_id) }}">{{ issue.data_asset.name }}</a></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Проект</span>
+          <span>{{ issue.data_asset.project.name }}</span></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Зарегистрировал</span>
+          <span>{{ issue.reporter.full_name if issue.reporter else '—' }}</span></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Ответственный</span>
+          <span>{{ issue.responsible.full_name if issue.responsible else 'не назначен' }}</span></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Создана</span>
+          <span>{{ issue.created_at|datetime_ru }}</span></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Срок решения</span>
+          <span>{{ issue.due_date|date_ru }}</span></li>
+      </ul>
+    </div>
+
+    {% if can_edit %}
+      <div class="card">
+        <div class="card-header">Изменить статус</div>
+        <div class="card-body">
+          <form method="post" action="{{ url_for('issues.change_status', issue_id=issue.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select class="form-select mb-2" name="status">
+              {% for value, label in statuses.items() %}
+                <option value="{{ value }}" {{ 'selected' if value == issue.status }}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn btn-primary w-100" type="submit">Применить</button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

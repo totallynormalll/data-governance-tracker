@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import quality_badge, role_badge with context %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="{{ url_for('projects.list_projects') }}">Проекты</a></li>
+    <li class="breadcrumb-item active">{{ project.name }}</li>
+  </ol>
+</nav>
+
+<div class="page-header d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">{{ project.name }}</h1>
+    <div class="text-muted">
+      Статус: <span class="badge text-bg-light border">{{ project.status }}</span>
+      {% if project.manager %} · Руководитель: {{ project.manager.full_name }}{% endif %}
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    {% if current_user.has_role('admin') or (current_user.has_role('owner') and project.manager_id == current_user.id) %}
+      <a class="btn btn-outline-secondary" href="{{ url_for('projects.edit', project_id=project.id) }}">Редактировать</a>
+    {% endif %}
+    {% if current_user.has_role('admin') %}
+      <form method="post" action="{{ url_for('projects.delete', project_id=project.id) }}"
+            onsubmit="return confirm('Удалить проект вместе со всеми наборами данных?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-danger" type="submit">Удалить</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if project.description %}
+  <div class="card mb-4">
+    <div class="card-body text-secondary pre-line">{{ project.description }}</div>
+  </div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span>Наборы данных проекта ({{ project.assets|length }})</span>
+    {% if current_user.has_role('admin', 'owner') %}
+      <a class="btn btn-sm btn-primary" href="{{ url_for('assets.create', project_id=project.id) }}">+ Добавить набор</a>
+    {% endif %}
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+      <tr>
+        <th>Набор данных</th>
+        <th>Критичность</th>
+        <th>Качество</th>
+        <th>Data Owner</th>
+        <th>Data Steward</th>
+      </tr>
+      </thead>
+      <tbody>
+      {% for asset in project.assets %}
+        <tr>
+          <td><a class="fw-semibold" href="{{ url_for('assets.detail', asset_id=asset.id) }}">{{ asset.name }}</a></td>
+          <td><span class="badge text-bg-light border">{{ asset.classification }}</span></td>
+          <td>{{ quality_badge(asset.quality_status) }}</td>
+          <td>
+            {% for owner in asset.owners %}<div>{{ owner.full_name }}</div>{% else %}
+              <span class="text-danger small">не назначен</span>
+            {% endfor %}
+          </td>
+          <td>
+            {% for steward in asset.stewards %}<div>{{ steward.full_name }}</div>{% else %}
+              <span class="text-danger small">не назначен</span>
+            {% endfor %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">В проекте пока нет наборов данных.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "form.html" %}
+{% block before_fields %}
+  {% if user %}
+    <div class="alert alert-light border small mb-4">
+      Изменение системной роли немедленно влияет на доступные пользователю действия.
+      Пустое поле пароля оставляет текущий пароль без изменений.
+    </div>
+  {% else %}
+    <div class="alert alert-light border small mb-4">
+      Для новой учётной записи пароль обязателен (не менее 6 символов).
+    </div>
+  {% endif %}
+{% endblock %}

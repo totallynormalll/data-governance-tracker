@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_macros.html" import role_badge with context %}
+{% block title %}Матрица ответственности{% endblock %}
+{% block content %}
+<div class="page-header mb-4">
+  <h1 class="h3 mb-1">Матрица разграничения ответственности</h1>
+  <p class="text-muted mb-0">Кто принимает решения, кто ведёт данные и кто отвечает за качество</p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card stat-card border-primary">
+      <div class="card-body">
+        <div class="stat-value text-primary">{{ coverage.total }}</div>
+        <div class="stat-label">наборов данных</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card border-success">
+      <div class="card-body">
+        <div class="stat-value text-success">{{ coverage.with_owner }}</div>
+        <div class="stat-label">с назначенным Data Owner</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card border-warning">
+      <div class="card-body">
+        <div class="stat-value text-warning">{{ coverage.with_steward }}</div>
+        <div class="stat-label">с назначенным Data Steward</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Распределение обязанностей по ролям</div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+      <tr>
+        <th style="width: 34%">Действие</th>
+        <th>{{ role_badge('owner') }}</th>
+        <th>{{ role_badge('steward') }}</th>
+      </tr>
+      </thead>
+      <tbody>
+      {% for action, owner_text, steward_text in matrix %}
+        <tr>
+          <td class="fw-semibold">{{ action }}</td>
+          <td>{{ owner_text }}</td>
+          <td>{{ steward_text }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Покрытие наборов данных ответственными</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+      <tr>
+        <th>Набор данных</th>
+        <th>Проект</th>
+        <th>Data Owner</th>
+        <th>Data Steward</th>
+      </tr>
+      </thead>
+      <tbody>
+      {% for asset in assets %}
+        <tr>
+          <td><a href="{{ url_for('assets.detail', asset_id=asset.id) }}">{{ asset.name }}</a></td>
+          <td class="small text-muted">{{ asset.project.name }}</td>
+          <td>
+            {% if asset.owners %}
+              {{ asset.owners|map(attribute='full_name')|join(', ') }}
+            {% else %}
+              <span class="badge text-bg-danger">не назначен</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if asset.stewards %}
+              {{ asset.stewards|map(attribute='full_name')|join(', ') }}
+            {% else %}
+              <span class="badge text-bg-warning">не назначен</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="text-center text-muted py-4">Наборы данных отсутствуют.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "form.html" %}
+{% block before_fields %}
+  <div class="alert alert-light border small mb-4">
+    <div class="mb-1">Набор данных: <strong>{{ asset.name }}</strong></div>
+    <div class="text-muted">
+      Правило закрепляется за ролью Data Owner или Data Steward. Отметить правило
+      обязательным может только Data Owner набора данных.
+    </div>
+  </div>
+{% endblock %}

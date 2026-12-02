@@ -1,0 +1,141 @@
+:root {
+  --dg-navy: #17233f;
+  --dg-blue: #2f6fed;
+  --dg-bg: #f4f6fb;
+}
+
+body {
+  background-color: var(--dg-bg);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+.app-navbar {
+  background-color: var(--dg-navy);
+  box-shadow: 0 2px 10px rgba(16, 29, 56, .18);
+}
+
+.app-navbar .nav-link {
+  color: rgba(255, 255, 255, .78);
+}
+
+.app-navbar .nav-link:hover,
+.app-navbar .nav-link:focus {
+  color: #fff;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #2f6fed, #6f42c1);
+  color: #fff;
+  font-weight: 700;
+  font-size: .85rem;
+  letter-spacing: .02em;
+}
+
+.brand-mark-lg {
+  width: 54px;
+  height: 54px;
+  font-size: 1.2rem;
+  border-radius: 14px;
+}
+
+.page-header h1 {
+  letter-spacing: -.01em;
+}
+
+.card {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(23, 35, 63, .08), 0 6px 18px rgba(23, 35, 63, .05);
+}
+
+.card-header {
+  background-color: #fff;
+  border-bottom: 1px solid #e9edf5;
+  font-weight: 600;
+  padding: .9rem 1.1rem;
+  border-radius: 12px 12px 0 0 !important;
+}
+
+.stat-card {
+  border-left: 4px solid;
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(23, 35, 63, .12);
+}
+
+.stat-value {
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.stat-label {
+  font-size: .8rem;
+  color: #6b7285;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+.table > :not(caption) > * > * {
+  padding: .65rem .85rem;
+}
+
+.table thead th {
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: #6b7285;
+  font-weight: 600;
+  background: #fbfcfe;
+}
+
+.pre-line {
+  white-space: pre-line;
+}
+
+.desc-cell {
+  max-width: 420px;
+}
+
+.app-footer {
+  padding: 1.1rem 0 1.6rem;
+  margin-top: 1.5rem;
+}
+
+.role-badge.role-admin { background-color: #17233f; color: #fff; }
+.role-badge.role-owner { background-color: #2f6fed; color: #fff; }
+.role-badge.role-steward { background-color: #0f9d8a; color: #fff; }
+.role-badge.role-viewer { background-color: #6c757d; color: #fff; }
+
+.login-wrap {
+  min-height: 62vh;
+}
+
+.demo-hint {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(23, 35, 63, .08);
+}
+
+.demo-hint code {
+  color: #2f6fed;
+}
+
+.breadcrumb {
+  font-size: .85rem;
+}

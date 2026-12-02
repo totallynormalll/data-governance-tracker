@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.pylibs/
+instance/
+backups/
+*.sqlite
+*.sqlite3
+.env
+.DS_Store

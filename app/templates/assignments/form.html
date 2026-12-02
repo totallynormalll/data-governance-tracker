@@ -1,0 +1,12 @@
+{% extends "form.html" %}
+{% block before_fields %}
+  <div class="alert alert-light border small mb-4">
+    <div class="mb-1">Набор данных: <strong>{{ asset.name }}</strong></div>
+    <div class="mb-1">Проект: {{ asset.project.name }}</div>
+    <div class="text-muted">
+      Назначение Data Steward создаётся в статусе «Черновик» и вступает в силу
+      после подтверждения Data Owner. Назначение Data Owner согласует
+      администратор или руководитель проекта.
+    </div>
+  </div>
+{% endblock %}

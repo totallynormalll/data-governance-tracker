@@ -1,0 +1,43 @@
+{% macro render_field(field) %}
+  <div class="mb-3">
+    {% if field.type == 'BooleanField' %}
+      <div class="form-check">
+        {{ field(class="form-check-input") }}
+        {{ field.label(class="form-check-label") }}
+      </div>
+    {% else %}
+      {{ field.label(class="form-label") }}
+      {% set cls = "form-select" if field.type == "SelectField" else "form-control" %}
+      {{ field(class=cls + (" is-invalid" if field.errors else "")) }}
+    {% endif %}
+    {% for error in field.errors %}
+      <div class="invalid-feedback d-block">{{ error }}</div>
+    {% endfor %}
+  </div>
+{% endmacro %}
+
+{% macro severity_badge(value) %}
+  {% set cls = {'Низкая': 'secondary', 'Средняя': 'info', 'Высокая': 'warning', 'Критическая': 'danger'}.get(value, 'secondary') %}
+  <span class="badge text-bg-{{ cls }}">{{ value }}</span>
+{% endmacro %}
+
+{% macro issue_status_badge(status) %}
+  {% set cls = {'new': 'secondary', 'in_work': 'primary', 'waiting': 'warning', 'closed': 'success'}.get(status, 'secondary') %}
+  <span class="badge text-bg-{{ cls }}">{{ ISSUE_STATUS_LABELS.get(status, status) }}</span>
+{% endmacro %}
+
+{% macro quality_badge(value) %}
+  {% set cls = {'Не оценено': 'secondary', 'В норме': 'success', 'Требует внимания': 'warning', 'Критическое': 'danger'}.get(value, 'secondary') %}
+  <span class="badge text-bg-{{ cls }}">{{ value }}</span>
+{% endmacro %}
+
+{% macro assignment_status_badge(status) %}
+  {% set cls = {'draft': 'warning', 'active': 'success', 'finished': 'secondary'}.get(status, 'secondary') %}
+  {% set label = {'draft': 'Черновик', 'active': 'Действует', 'finished': 'Завершено'}.get(status, status) %}
+  <span class="badge text-bg-{{ cls }}">{{ label }}</span>
+{% endmacro %}
+
+{% macro role_badge(role) %}
+  {% set cls = {'owner': 'owner', 'steward': 'steward', 'admin': 'admin', 'viewer': 'viewer'}.get(role, 'viewer') %}
+  <span class="badge role-badge role-{{ cls }}">{{ ROLE_LABELS.get(role, role) }}</span>
+{% endmacro %}

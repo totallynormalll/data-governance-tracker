@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import render_field with context %}
+{% block title %}Вход в систему{% endblock %}
+{% block content %}
+<div class="row justify-content-center align-items-center login-wrap">
+  <div class="col-md-6 col-lg-5 col-xl-4">
+    <div class="card shadow-sm border-0">
+      <div class="card-body p-4 p-lg-5">
+        <div class="text-center mb-4">
+          <div class="brand-mark brand-mark-lg mx-auto mb-3">DG</div>
+          <h1 class="h4 mb-1">Управление ответственностью за данные</h1>
+          <p class="text-muted small mb-0">Data Owner · Data Steward</p>
+        </div>
+        <form method="post" novalidate>
+          {{ form.hidden_tag() }}
+          {{ render_field(form.login) }}
+          {{ render_field(form.password) }}
+          <div class="form-check mb-4">
+            {{ form.remember(class="form-check-input") }}
+            {{ form.remember.label(class="form-check-label") }}
+          </div>
+          {{ form.submit(class="btn btn-primary w-100") }}
+        </form>
+      </div>
+    </div>
+    <div class="card demo-hint mt-3">
+      <div class="card-body small">
+        <div class="fw-semibold mb-2">Демонстрационные учётные записи</div>
+        <div class="d-flex justify-content-between"><span>Администратор</span><code>admin / admin123</code></div>
+        <div class="d-flex justify-content-between"><span>Data Owner</span><code>owner / owner123</code></div>
+        <div class="d-flex justify-content-between"><span>Data Steward</span><code>steward / steward123</code></div>
+        <div class="d-flex justify-content-between"><span>Наблюдатель</span><code>viewer / viewer123</code></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

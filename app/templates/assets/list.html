@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_macros.html" import quality_badge with context %}
+{% block title %}Наборы данных{% endblock %}
+{% block content %}
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Наборы данных</h1>
+    <p class="text-muted mb-0">Реестр данных организации и назначенные ответственные</p>
+  </div>
+  {% if current_user.has_role('admin', 'owner') %}
+    <a class="btn btn-primary" href="{{ url_for('assets.create') }}">+ Новый набор</a>
+  {% endif %}
+</div>
+
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small mb-1" for="q">Поиск</label>
+        <input class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="Название или описание">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-1" for="project_id">Проект</label>
+        <select class="form-select" id="project_id" name="project_id">
+          <option value="">Все проекты</option>
+          {% for p in projects %}
+            <option value="{{ p.id }}" {{ 'selected' if filters.project_id == p.id }}>{{ p.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1" for="classification">Критичность</label>
+        <select class="form-select" id="classification" name="classification">
+          <option value="">Все</option>
+          {% for c in classifications %}
+            <option value="{{ c }}" {{ 'selected' if filters.classification == c }}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1" for="quality_status">Качество</label>
+        <select class="form-select" id="quality_status" name="quality_status">
+          <option value="">Все</option>
+          {% for s in quality_statuses %}
+            <option value="{{ s }}" {{ 'selected' if filters.quality_status == s }}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1" for="lifecycle_status">Жизненный цикл</label>
+        <select class="form-select" id="lifecycle_status" name="lifecycle_status">
+          <option value="">Все</option>
+          {% for s in lifecycle_statuses %}
+            <option value="{{ s }}" {{ 'selected' if filters.lifecycle_status == s }}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-1" for="assigned">Ответственные</label>
+        <select class="form-select" id="assigned" name="assigned">
+          <option value="">Любые</option>
+          <option value="owner" {{ 'selected' if filters.assigned == 'owner' }}>Без Data Owner</option>
+          <option value="steward" {{ 'selected' if filters.assigned == 'steward' }}>Без Data Steward</option>
+          <option value="none" {{ 'selected' if filters.assigned == 'none' }}>Есть пробелы</option>
+        </select>
+      </div>
+      <div class="col-md-auto">
+        <button class="btn btn-outline-secondary" type="submit">Применить</button>
+        <a class="btn btn-link" href="{{ url_for('assets.list_assets') }}">Сбросить</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+      <tr>
+        <th>Набор данных</th>
+        <th>Проект</th>
+        <th>Критичность</th>
+        <th>Качество</th>
+        <th>Data Owner</th>
+        <th>Data Steward</th>
+      </tr>
+      </thead>
+      <tbody>
+      {% for asset in assets %}
+        <tr>
+          <td>
+            <a class="fw-semibold" href="{{ url_for('assets.detail', asset_id=asset.id) }}">{{ asset.name }}</a>
+            <div class="small text-muted">Источник: {{ asset.source_system or '—' }}</div>
+          </td>
+          <td class="small">{{ asset.project.name }}</td>
+          <td><span class="badge text-bg-light border">{{ asset.classification }}</span></td>
+          <td>{{ quality_badge(asset.quality_status) }}</td>
+          <td>
+            {% for owner in asset.owners %}<div>{{ owner.full_name }}</div>{% else %}
+              <span class="text-danger small">не назначен</span>
+            {% endfor %}
+          </td>
+          <td>
+            {% for steward in asset.stewards %}<div>{{ steward.full_name }}</div>{% else %}
+              <span class="text-danger small">не назначен</span>
+            {% endfor %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Наборы данных не найдены.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

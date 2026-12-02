@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+{% from "_macros.html" import severity_badge, issue_status_badge, quality_badge, assignment_status_badge, role_badge with context %}
+{% block title %}{{ asset.name }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="{{ url_for('assets.list_assets') }}">Наборы данных</a></li>
+    <li class="breadcrumb-item"><a href="{{ url_for('projects.detail', project_id=asset.project_id) }}">{{ asset.project.name }}</a></li>
+    <li class="breadcrumb-item active">{{ asset.name }}</li>
+  </ol>
+</nav>
+
+<div class="page-header d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-2">{{ asset.name }}</h1>
+    <div class="d-flex flex-wrap gap-2">
+      <span class="badge text-bg-light border">{{ asset.classification }}</span>
+      {{ quality_badge(asset.quality_status) }}
+      <span class="badge text-bg-light border">{{ asset.lifecycle_status }}</span>
+      {% if not asset.has_owner %}<span class="badge text-bg-danger">нет Data Owner</span>{% endif %}
+      {% if not asset.has_steward %}<span class="badge text-bg-warning">нет Data Steward</span>{% endif %}
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if can_edit %}
+      <a class="btn btn-outline-secondary" href="{{ url_for('assets.edit', asset_id=asset.id) }}">Редактировать</a>
+    {% endif %}
+    {% if current_user.has_role('admin') %}
+      <form method="post" action="{{ url_for('assets.delete', asset_id=asset.id) }}"
+            onsubmit="return confirm('Удалить набор данных и связанные записи?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-danger" type="submit">Удалить</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card mb-4">
+      <div class="card-header">Описание набора данных</div>
+      <div class="card-body">
+        <p class="mb-3 text-secondary pre-line">{{ asset.description or 'Описание не заполнено.' }}</p>
+        <dl class="row mb-0 small">
+          <dt class="col-sm-4">Проект</dt>
+          <dd class="col-sm-8"><a href="{{ url_for('projects.detail', project_id=asset.project_id) }}">{{ asset.project.name }}</a></dd>
+          <dt class="col-sm-4">Система-источник</dt>
+          <dd class="col-sm-8">{{ asset.source_system or '—' }}</dd>
+          <dt class="col-sm-4">Статус качества</dt>
+          <dd class="col-sm-8">{{ asset.quality_status }}</dd>
+          <dt class="col-sm-4">Жизненный цикл</dt>
+          <dd class="col-sm-8">{{ asset.lifecycle_status }}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Ответственные</span>
+        {% if can_manage_roles %}
+          <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('assignments.create', asset_id=asset.id, role='owner') }}">+ Data Owner</a>
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('assignments.create', asset_id=asset.id, role='steward') }}">+ Data Steward</a>
+          </div>
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Сотрудник</th><th>Роль</th><th>Период</th><th>Статус</th><th>Согласовал</th><th class="text-end">Действия</th></tr></thead>
+          <tbody>
+          {% for a in asset.assignments|sort(attribute='id') %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ a.user.full_name }}</div>
+                <div class="small text-muted">{{ a.user.role_label }}</div>
+              </td>
+              <td>{{ role_badge(a.responsibility_role) }}</td>
+              <td class="small">{{ a.start_date|date_ru }} — {{ a.end_date|date_ru if a.end_date else 'бессрочно' }}</td>
+              <td>{{ assignment_status_badge(a.status) }}</td>
+              <td class="small">{{ a.approver.full_name if a.approver else '—' }}</td>
+              <td class="text-end">
+                {% if a.status == 'draft' and can_manage_roles %}
+                  <form method="post" action="{{ url_for('assignments.approve', assignment_id=a.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-success" type="submit">Подтвердить</button>
+                  </form>
+                {% endif %}
+                {% if a.status != 'finished' and (can_manage_roles or a.user_id == current_user.id) %}
+                  <form method="post" action="{{ url_for('assignments.finish', assignment_id=a.id) }}" class="d-inline"
+                        onsubmit="return confirm('Завершить назначение?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Завершить</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="6" class="text-muted text-center py-3">Ответственные не назначены.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card mb-4">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Правила и обязанности</span>
+        {% if can_edit %}
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('rules.create', asset_id=asset.id) }}">+ Правило</a>
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Правило</th><th>Роль</th><th>Периодичность</th><th>Обязательность</th><th class="text-end">Действия</th></tr></thead>
+          <tbody>
+          {% for rule in asset.rules|sort(attribute='id') %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ rule.rule_name }}</div>
+                {% if rule.description %}<div class="small text-muted pre-line">{{ rule.description }}</div>{% endif %}
+              </td>
+              <td>{{ role_badge(rule.responsibility_role) }}</td>
+              <td class="small">{{ rule.frequency or '—' }}</td>
+              <td>
+                {% if rule.is_mandatory %}
+                  <span class="badge text-bg-danger">обязательное</span>
+                {% else %}
+                  <span class="badge text-bg-light border">рекомендация</span>
+                {% endif %}
+              </td>
+              <td class="text-end text-nowrap">
+                {% if can_edit %}
+                  <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('rules.edit', rule_id=rule.id) }}">Изменить</a>
+                {% endif %}
+                {% if can_manage_roles %}
+                  <form method="post" action="{{ url_for('rules.toggle_mandatory', rule_id=rule.id) }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-primary" type="submit">
+                      {{ 'Сделать рекомендацией' if rule.is_mandatory else 'Утвердить обязательным' }}
+                    </button>
+                  </form>
+                  <form method="post" action="{{ url_for('rules.delete', rule_id=rule.id) }}" class="d-inline"
+                        onsubmit="return confirm('Удалить правило?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-sm btn-outline-danger" type="submit">Удалить</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="text-muted text-center py-3">Правила не заданы.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Проблемы качества ({{ asset.issues|length }})</span>
+        {% if can_edit %}
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('issues.create', asset_id=asset.id) }}">+ Проблема</a>
+        {% endif %}
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Проблема</th><th>Серьёзность</th><th>Статус</th><th>Ответственный</th><th>Срок</th></tr></thead>
+          <tbody>
+          {% for issue in asset.issues|sort(attribute='id', reverse=true) %}
+            <tr class="{{ 'table-danger' if issue.is_overdue else '' }}">
+              <td><a href="{{ url_for('issues.detail', issue_id=issue.id) }}">{{ issue.title }}</a></td>
+              <td>{{ severity_badge(issue.severity) }}</td>
+              <td>{{ issue_status_badge(issue.status) }}</td>
+              <td class="small">{{ issue.responsible.full_name if issue.responsible else '—' }}</td>
+              <td class="small">{{ issue.due_date|date_ru }}{% if issue.is_overdue %} <span class="badge text-bg-danger">просрочено</span>{% endif %}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="text-muted text-center py-3">Проблемы не зарегистрированы.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-4">
+      <div class="card-header">Сводка по набору</div>
+      <ul class="list-group list-group-flush">
+        <li class="list-group-item d-flex justify-content-between"><span>Data Owner</span>
+          <strong>{{ asset.owners|length }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Data Steward</span>
+          <strong>{{ asset.stewards|length }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Правил</span>
+          <strong>{{ asset.rules|length }}</strong></li>
+        <li class="list-group-item d-flex justify-content-between"><span>Открытых проблем</span>
+          <strong>{{ asset.open_issues|length }}</strong></li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-header">История изменений</div>
+      <ul class="list-group list-group-flush">
+        {% for entry in history %}
+          <li class="list-group-item">
+            <div class="d-flex justify-content-between">
+              <span class="fw-semibold">{{ AUDIT_ACTION_LABELS.get(entry.action, entry.action)|capitalize }}</span>
+              <span class="small text-muted">{{ entry.changed_at|datetime_ru }}</span>
+            </div>
+            <div class="small text-muted">{{ entry.details }}</div>
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted small">Изменений пока нет.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

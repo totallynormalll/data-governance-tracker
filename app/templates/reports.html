@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% from "_macros.html" import severity_badge, issue_status_badge with context %}
+{% block title %}Отчёты{% endblock %}
+{% block content %}
+<div class="page-header mb-4">
+  <h1 class="h3 mb-1">Отчёты и контроль</h1>
+  <p class="text-muted mb-0">Покрытие ответственными, распределение ролей и состояние качества данных</p>
+</div>
+
+<div class="row g-3 mb-4">
+  {% set cards = [
+    ('Наборов данных', summary.assets, 'primary'),
+    ('Без Data Owner', summary.without_owner, 'danger'),
+    ('Без Data Steward', summary.without_steward, 'warning'),
+    ('Открытых проблем', summary.open_issues, 'info'),
+    ('Просрочено', summary.overdue, 'danger'),
+    ('Критических', summary.critical, 'danger')
+  ] %}
+  {% for label, value, color in cards %}
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="card stat-card border-{{ color }} h-100">
+        <div class="card-body">
+          <div class="stat-value text-{{ color }}">{{ value }}</div>
+          <div class="stat-label">{{ label }}</div>
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Открытые проблемы по серьёзности</div>
+      <div class="card-body"><canvas id="chartSeverity" height="220"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Статусы качества наборов данных</div>
+      <div class="card-body"><canvas id="chartQuality" height="220"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Наборы данных по проектам</div>
+      <div class="card-body"><canvas id="chartProjects" height="220"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Действующие назначения по ролям</div>
+      <div class="card-body"><canvas id="chartRoles" height="220"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Наборы данных без ответственных</div>
+      <ul class="list-group list-group-flush">
+        {% for asset in assets if not asset.has_owner or not asset.has_steward %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <a href="{{ url_for('assets.detail', asset_id=asset.id) }}">{{ asset.name }}</a>
+              <div class="small text-muted">{{ asset.project.name }}</div>
+            </div>
+            <div class="d-flex gap-1">
+              {% if not asset.has_owner %}<span class="badge text-bg-danger">нет Owner</span>{% endif %}
+              {% if not asset.has_steward %}<span class="badge text-bg-warning">нет Steward</span>{% endif %}
+            </div>
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">Все наборы данных обеспечены ответственными.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Просроченные проблемы</div>
+      <ul class="list-group list-group-flush">
+        {% for issue in overdue %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <a href="{{ url_for('issues.detail', issue_id=issue.id) }}">{{ issue.title }}</a>
+              <div class="small text-muted">
+                {{ issue.data_asset.name }} · срок {{ issue.due_date|date_ru }} ·
+                просрочено на {{ -issue.days_left }} дн.
+              </div>
+            </div>
+            {{ severity_badge(issue.severity) }}
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">Просроченных проблем нет.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+  const reportData = {{ charts|tojson }};
+  const palette = ['#2f6fed', '#28a745', '#ffc107', '#dc3545', '#6c757d', '#17a2b8', '#6f42c1'];
+
+  function makeChart(id, type, labels, values, options) {
+    const canvas = document.getElementById(id);
+    if (!canvas) return;
+    new Chart(canvas, {
+      type: type,
+      data: {
+        labels: labels,
+        datasets: [{ data: values, backgroundColor: palette, borderWidth: type === 'bar' ? 0 : 2 }]
+      },
+      options: Object.assign({
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }
+      }, options || {})
+    });
+  }
+
+  makeChart('chartSeverity', 'doughnut', reportData.severity.labels, reportData.severity.values);
+  makeChart('chartQuality', 'bar', reportData.quality.labels, reportData.quality.values, {
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+  });
+  makeChart('chartProjects', 'bar', reportData.projects.labels, reportData.projects.values, {
+    indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
+  });
+  makeChart('chartRoles', 'doughnut', reportData.roles.labels, reportData.roles.values);
+</script>
+{% endblock %}

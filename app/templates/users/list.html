@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import role_badge with context %}
+{% block title %}Пользователи{% endblock %}
+{% block content %}
+<div class="page-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Учётные записи</h1>
+    <p class="text-muted mb-0">Системные роли определяют доступные действия в приложении</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('users.create') }}">+ Новая учётная запись</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+      <tr>
+        <th>Сотрудник</th>
+        <th>Логин</th>
+        <th>Системная роль</th>
+        <th>Статус</th>
+        <th class="text-end">Действия</th>
+      </tr>
+      </thead>
+      <tbody>
+      {% for user in users %}
+        <tr class="{{ 'table-secondary' if not user.is_active else '' }}">
+          <td class="fw-semibold">{{ user.full_name }}</td>
+          <td><code>{{ user.login }}</code></td>
+          <td>{{ role_badge(user.system_role) }}</td>
+          <td>
+            {% if user.is_active %}
+              <span class="badge text-bg-success">активна</span>
+            {% else %}
+              <span class="badge text-bg-secondary">отключена</span>
+            {% endif %}
+          </td>
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('users.edit', user_id=user.id) }}">Изменить</a>
+            <form method="post" action="{{ url_for('users.toggle', user_id=user.id) }}" class="d-inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-sm {{ 'btn-outline-danger' if user.is_active else 'btn-outline-success' }}"
+                      type="submit" {{ 'disabled' if user.id == current_user.id }}>
+                {{ 'Отключить' if user.is_active else 'Включить' }}
+              </button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

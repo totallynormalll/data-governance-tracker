@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "_macros.html" import severity_badge, issue_status_badge, quality_badge with context %}
+{% block title %}Главная{% endblock %}
+{% block content %}
+<div class="page-header d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-1">Панель управления данными</h1>
+    <p class="text-muted mb-0">Ответственность, качество данных и сроки устранения проблем</p>
+  </div>
+  <div class="text-muted small">Сегодня: {{ today|date_ru }}</div>
+</div>
+
+{% if stats.assets_without_owner %}
+  <div class="alert alert-warning d-flex justify-content-between align-items-center">
+    <div>
+      <strong>{{ stats.assets_without_owner }}</strong> набор(ов) данных без назначенного Data Owner.
+      За такие данные некому принимать решения по качеству.
+    </div>
+    <a class="btn btn-sm btn-outline-dark" href="{{ url_for('assets.list_assets', assigned='owner') }}">Показать</a>
+  </div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  {% set cards = [
+    ('Проекты', stats.projects, 'projects.list_projects', 'secondary', ''),
+    ('Наборы данных', stats.assets, 'assets.list_assets', 'primary', ''),
+    ('Без Data Owner', stats.assets_without_owner, 'assets.list_assets', 'danger', 'assigned=owner'),
+    ('Без Data Steward', stats.assets_without_steward, 'assets.list_assets', 'warning', 'assigned=steward'),
+    ('Открытые проблемы', stats.open_issues, 'issues.list_issues', 'info', ''),
+    ('Просроченные', stats.overdue_issues, 'issues.list_issues', 'danger', 'overdue=1')
+  ] %}
+  {% for label, value, endpoint, color, query in cards %}
+    <div class="col-6 col-md-4 col-xl-2">
+      <a class="card stat-card border-{{ color }} text-decoration-none h-100"
+         href="{{ url_for(endpoint) }}{{ '?' + query if query else '' }}">
+        <div class="card-body">
+          <div class="stat-value text-{{ color }}">{{ value }}</div>
+          <div class="stat-label">{{ label }}</div>
+        </div>
+      </a>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Последние проблемы качества</span>
+        <a class="small" href="{{ url_for('issues.list_issues') }}">Все проблемы</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead><tr><th>Проблема</th><th>Набор</th><th>Серьёзность</th><th>Статус</th></tr></thead>
+          <tbody>
+          {% for issue in recent_issues %}
+            <tr>
+              <td><a href="{{ url_for('issues.detail', issue_id=issue.id) }}">{{ issue.title }}</a></td>
+              <td class="small text-muted">{{ issue.data_asset.name }}</td>
+              <td>{{ severity_badge(issue.severity) }}</td>
+              <td>{{ issue_status_badge(issue.status) }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="4" class="text-muted">Проблем качества пока нет.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Наборы без Data Owner</span>
+        <a class="small" href="{{ url_for('assets.list_assets', assigned='owner') }}">Все</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for asset in problem_assets %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <a href="{{ url_for('assets.detail', asset_id=asset.id) }}">{{ asset.name }}</a>
+              <div class="small text-muted">{{ asset.project.name }}</div>
+            </div>
+            {{ quality_badge(asset.quality_status) }}
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">У всех наборов назначен владелец.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">Существенные проблемы в работе</div>
+      <ul class="list-group list-group-flush">
+        {% for issue in critical_issues %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <a href="{{ url_for('issues.detail', issue_id=issue.id) }}">{{ issue.title }}</a>
+              <div class="small text-muted">{{ issue.data_asset.name }} · срок {{ issue.due_date|date_ru }}</div>
+            </div>
+            {{ severity_badge(issue.severity) }}
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">Существенных открытых проблем нет.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Просроченные задачи</span>
+        <a class="small" href="{{ url_for('issues.list_issues', overdue=1) }}">Все</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for issue in overdue %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <div>
+              <a href="{{ url_for('issues.detail', issue_id=issue.id) }}">{{ issue.title }}</a>
+              <div class="small text-muted">
+                просрочено на {{ -issue.days_left }} дн. · {{ issue.responsible.full_name if issue.responsible else 'ответственный не назначен' }}
+              </div>
+            </div>
+            {{ issue_status_badge(issue.status) }}
+          </li>
+        {% else %}
+          <li class="list-group-item text-muted">Просроченных задач нет.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

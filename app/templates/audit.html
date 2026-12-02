@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Журнал действий{% endblock %}
+{% block content %}
+<div class="page-header mb-4">
+  <h1 class="h3 mb-1">Журнал действий</h1>
+  <p class="text-muted mb-0">Ключевые изменения назначений, правил и проблем качества</p>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small mb-1" for="entity_type">Тип сущности</label>
+        <select class="form-select" id="entity_type" name="entity_type">
+          <option value="">Все сущности</option>
+          {% for value, label in entities.items() %}
+            <option value="{{ value }}" {{ 'selected' if selected_entity == value }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small mb-1" for="action">Действие</label>
+        <select class="form-select" id="action" name="action">
+          <option value="">Все действия</option>
+          {% for value, label in actions.items() %}
+            <option value="{{ value }}" {{ 'selected' if selected_action == value }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-auto">
+        <button class="btn btn-outline-secondary" type="submit">Применить</button>
+        <a class="btn btn-link" href="{{ url_for('main.audit') }}">Сбросить</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+      <tr>
+        <th style="width: 150px">Дата и время</th>
+        <th>Пользователь</th>
+        <th>Действие</th>
+        <th>Сущность</th>
+        <th>Описание</th>
+      </tr>
+      </thead>
+      <tbody>
+      {% for entry in entries %}
+        <tr>
+          <td class="small text-muted text-nowrap">{{ entry.changed_at|datetime_ru }}</td>
+          <td class="small">{{ entry.user.full_name if entry.user else 'система' }}</td>
+          <td><span class="badge text-bg-light border">{{ actions.get(entry.action, entry.action) }}</span></td>
+          <td class="small">{{ entities.get(entry.entity_type, entry.entity_type) }}{% if entry.entity_id %} №{{ entry.entity_id }}{% endif %}</td>
+          <td class="small text-secondary">{{ entry.details }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">Записи не найдены.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-muted mt-3">Показаны последние 300 записей. Журнал ведётся автоматически и не редактируется пользователями.</p>
+{% endblock %}
