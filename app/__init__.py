@@ -22,6 +22,8 @@ def create_app(config_overrides=None):
 
     instance_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "instance")
     os.makedirs(instance_dir, exist_ok=True)
+    app.config.setdefault("BACKUP_DIR", os.path.join(instance_dir, "backups"))
+    app.config.setdefault("DOC_STORE_PATH", os.path.join(instance_dir, "audit_events.jsonl"))
 
     db.init_app(app)
     csrf.init_app(app)
@@ -36,7 +38,7 @@ def create_app(config_overrides=None):
     def load_user(user_id):
         return db.session.get(User, int(user_id))
 
-    from . import assignments, assets, auth, issues, main, projects, rules, users
+    from . import assignments, assets, auth, issues, main, ops, projects, rules, users
 
     app.register_blueprint(auth.bp)
     app.register_blueprint(main.bp)
@@ -46,6 +48,7 @@ def create_app(config_overrides=None):
     app.register_blueprint(rules.bp)
     app.register_blueprint(issues.bp)
     app.register_blueprint(users.bp)
+    app.register_blueprint(ops.bp)
 
     @app.template_filter("date_ru")
     def date_ru(value):

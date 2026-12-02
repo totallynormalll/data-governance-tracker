@@ -4,3 +4,6 @@ Flask-SQLAlchemy>=3.1,<4
 Flask-WTF>=1.2,<2
 SQLAlchemy>=2.0,<3
 pytest>=8,<10
+
+# Необязательно: документное хранилище MongoDB (включается переменной MONGODB_URI)
+# pymongo

@@ -97,6 +97,8 @@ AUDIT_ENTITY_LABELS = {
     "responsibility_assignments": "Назначения",
     "responsibility_rules": "Правила",
     "data_issues": "Проблемы качества",
+    "metric_snapshots": "Расчёты индекса",
+    "backups": "Резервные копии",
 }
 
 AUDIT_ACTION_LABELS = {
@@ -109,4 +111,5 @@ AUDIT_ACTION_LABELS = {
     "удаление": "Удаление",
     "вход": "Вход",
     "деактивация": "Деактивация",
+    "восстановление": "Восстановление",
 }
