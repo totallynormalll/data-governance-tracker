@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Токсичность данных{% endblock %}
+{% block content %}
+<div class="page-header mb-4 d-flex flex-wrap justify-content-between align-items-start gap-2">
+  <div>
+    <h1 class="h3 mb-1">Токсичность данных</h1>
+    <p class="text-muted mb-0">Показатели 0–100: чем выше значение, тем хуже состояние данных</p>
+  </div>
+  {% if can_save %}
+  <form method="post" action="{{ url_for('ops.save_snapshot') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-primary" type="submit">Сохранить расчёт</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card stat-card border-{{ 'success' if r.level == 'низкий' else ('warning' if r.level == 'умеренный' else 'danger') }} h-100">
+      <div class="card-body">
+        <div class="stat-value">{{ r.index }}</div>
+        <div class="stat-label">Интегральный индекс · уровень: {{ r.level }}</div>
+      </div>
+    </div>
+  </div>
+  {% for key, value in r.scores.items() %}
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="card stat-card h-100"><div class="card-body">
+      <div class="stat-value">{{ value }}</div>
+      <div class="stat-label">{{ labels[key] }} · вес {{ r.weights[key] }}</div>
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Показатели по группам</div>
+    <div class="card-body"><canvas id="chartScores" height="220"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Динамика индекса</div>
+    <div class="card-body">
+      {% if trend.values %}<canvas id="chartTrend" height="220"></canvas>
+      {% else %}<p class="text-muted mb-0">Сохраните расчёт, чтобы увидеть динамику.</p>{% endif %}
+    </div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Составляющие показателя ответственности, %</div>
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item d-flex justify-content-between">Наборы без Data Owner <b>{{ r.details.no_owner }}</b></li>
+      <li class="list-group-item d-flex justify-content-between">Наборы без Data Steward <b>{{ r.details.no_steward }}</b></li>
+      <li class="list-group-item d-flex justify-content-between">Просроченные открытые проблемы <b>{{ r.details.overdue_issues }}</b></li>
+      <li class="list-group-item d-flex justify-content-between">Неподтверждённые назначения <b>{{ r.details.unconfirmed }}</b></li>
+    </ul></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Стоимость и энергопотребление хранения (оценка)</div>
+    <ul class="list-group list-group-flush">
+      <li class="list-group-item d-flex justify-content-between">Объём данных / с учётом копий, ГБ <b>{{ r.storage.total_gb }} / {{ r.storage.stored_gb }}</b></li>
+      <li class="list-group-item d-flex justify-content-between">Стоимость хранения, руб./мес. <b>{{ r.storage.cost_month }}</b></li>
+      <li class="list-group-item d-flex justify-content-between">Из них потери (копии и неиспользуемые наборы), руб./мес. <b>{{ r.storage.cost_waste_month }}</b></li>
+      <li class="list-group-item d-flex justify-content-between">Энергопотребление, кВт·ч/год <b>{{ r.storage.energy_year }}</b></li>
+      <li class="list-group-item d-flex justify-content-between">Из них потери, кВт·ч/год <b>{{ r.storage.energy_waste_year }}</b></li>
+    </ul></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Возможные дубликаты ({{ r.duplicates|length }})</div>
+    <ul class="list-group list-group-flush">
+      {% for group in r.duplicates %}
+        <li class="list-group-item">{{ group[0].name }} · {{ group[0].source_system or '—' }} · копий записей: {{ group|length }}</li>
+      {% else %}<li class="list-group-item text-muted">Дубликатов не найдено</li>{% endfor %}
+    </ul></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">«Тёмные данные» ({{ r.dark|length }})</div>
+    <ul class="list-group list-group-flush">
+      {% for a in r.dark %}
+        <li class="list-group-item"><a href="{{ url_for('assets.detail', asset_id=a.id) }}">{{ a.name }}</a> · нет Owner и Steward</li>
+      {% else %}<li class="list-group-item text-muted">Не найдено</li>{% endfor %}
+    </ul></div></div>
+</div>
+
+{% if history %}
+<div class="card mb-4"><div class="card-header">Сохранённые расчёты</div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Дата</th><th>Автор</th><th>Индекс</th></tr></thead>
+    <tbody>{% for s in history %}
+      <tr><td>{{ s.calculated_at|datetime_ru }}</td><td>{{ s.author.full_name if s.author else '—' }}</td><td>{{ s.integral_index }}</td></tr>
+    {% endfor %}</tbody></table></div></div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script>
+  const scores = {{ chart|tojson }};
+  const trend = {{ trend|tojson }};
+  new Chart(document.getElementById('chartScores'), {
+    type: 'bar',
+    data: {labels: scores.labels, datasets: [{label: 'Показатель, 0–100', data: scores.values, backgroundColor: '#3b6fb6'}]},
+    options: {scales: {y: {min: 0, max: 100}}, plugins: {legend: {display: false}}}
+  });
+  if (trend.values.length) {
+    new Chart(document.getElementById('chartTrend'), {
+      type: 'line',
+      data: {labels: trend.labels, datasets: [{label: 'Индекс', data: trend.values, borderColor: '#c0392b', tension: .2}]},
+      options: {scales: {y: {min: 0, max: 100}}}
+    });
+  }
+</script>
+{% endblock %}

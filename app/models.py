@@ -91,6 +91,10 @@ class DataAsset(db.Model):
     source_system = db.Column(db.Text)
     quality_status = db.Column(db.Text, nullable=False, default="Не оценено")
     lifecycle_status = db.Column(db.Text, nullable=False, default="Активен")
+    # Показатели хранения, используемые при расчёте токсичности данных.
+    size_mb = db.Column(db.Float, nullable=False, default=0.0)
+    last_used = db.Column(db.Date)
+    copies = db.Column(db.Integer, nullable=False, default=1)
 
     project = db.relationship("Project", back_populates="assets")
     assignments = db.relationship(
@@ -282,3 +286,22 @@ class AuditLog(db.Model):
 
     def __repr__(self) -> str:  # pragma: no cover
         return f"<AuditLog {self.action} {self.entity_type}>"
+
+
+class MetricSnapshot(db.Model):
+    """Сохранённый расчёт показателей токсичности и интегрального индекса."""
+
+    __tablename__ = "metric_snapshots"
+
+    id = db.Column(db.Integer, primary_key=True)
+    calculated_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    calculated_by = db.Column(db.Integer, db.ForeignKey("users.id"))
+    volume = db.Column(db.Float, nullable=False)
+    redundancy = db.Column(db.Float, nullable=False)
+    actuality = db.Column(db.Float, nullable=False)
+    quality = db.Column(db.Float, nullable=False)
+    responsibility = db.Column(db.Float, nullable=False)
+    integral_index = db.Column(db.Float, nullable=False)
+    weights = db.Column(db.Text)  # JSON с весами на момент расчёта
+
+    author = db.relationship("User", foreign_keys=[calculated_by])

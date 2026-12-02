@@ -114,6 +114,22 @@ def seed(reset=False):
             assets[key] = asset
         db.session.flush()
 
+        # Показатели хранения для расчёта токсичности (демонстрационные значения).
+        storage = {
+            "sales_orders": (5200, 3, 1), "stock": (1800, 10, 2), "customers": (950, 25, 1),
+            "budget": (420, 5, 3), "counterparties": (310, 700, 2), "campaigns": (2600, 520, 4),
+        }
+        for key, (size_mb, days_ago, copies) in storage.items():
+            if key in assets:
+                assets[key].size_mb = size_mb
+                assets[key].last_used = today - timedelta(days=days_ago)
+                assets[key].copies = copies
+        for key, asset in assets.items():
+            if key not in storage:
+                asset.size_mb = 600 + 150 * len(key)
+                asset.last_used = today - timedelta(days=40 + 30 * len(key))
+                asset.copies = 1 + len(key) % 3
+
         long_ago = today - timedelta(days=90)
         sales_owner = assign(assets["sales_orders"], owner, "owner", "active", long_ago, None, admin)
         sales_steward = assign(assets["sales_orders"], steward, "steward", "active", long_ago, None, owner)
