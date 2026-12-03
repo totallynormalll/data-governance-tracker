@@ -41,7 +41,7 @@ def list_issues():
     if q:
         pattern = f"%{q}%"
         query = query.filter(
-            db.or_(DataIssue.title.ilike(pattern), DataIssue.description.ilike(pattern))
+            DataIssue.title.ilike(pattern)
         )
 
     issues = query.order_by(DataIssue.created_at.desc()).all()

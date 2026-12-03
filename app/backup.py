@@ -12,6 +12,7 @@ from datetime import date, datetime
 
 from flask import current_app
 
+from .crypto import decrypt_bytes, encrypt_bytes
 from .extensions import db
 
 
@@ -77,8 +78,8 @@ def _chain(backup_id: str) -> list:
 
 
 def _load(item: dict) -> dict:
-    with open(os.path.join(_dir(), item["file"]), encoding="utf-8") as fh:
-        return json.load(fh)
+    with open(os.path.join(_dir(), item["file"]), "rb") as fh:
+        return json.loads(decrypt_bytes(fh.read()).decode("utf-8"))
 
 
 def _apply(state: dict, payload: dict) -> dict:
@@ -114,7 +115,8 @@ def create_backup(kind: str) -> dict:
     backup_id = stamp.strftime("%Y%m%d_%H%M%S_%f")
     kind_real = "incremental" if parent else "full"
     payload = {"kind": kind_real, "created_at": stamp.isoformat(), "parent": parent, "tables": tables}
-    data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    # Копия шифруется целиком: в файле нет открытых данных.
+    data = encrypt_bytes(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
     filename = f"{backup_id}_{kind_real}.json"
     with open(os.path.join(_dir(), filename), "wb") as fh:
         fh.write(data)

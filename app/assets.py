@@ -43,7 +43,7 @@ def list_assets():
     if q:
         pattern = f"%{q}%"
         query = query.filter(
-            db.or_(DataAsset.name.ilike(pattern), DataAsset.description.ilike(pattern))
+            DataAsset.name.ilike(pattern)
         )
 
     assets = query.order_by(DataAsset.name).all()

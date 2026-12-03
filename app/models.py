@@ -9,6 +9,7 @@ from .constants import (
     ISSUE_STATUS_LABELS,
     ROLE_LABELS,
 )
+from .crypto import EncryptedText
 from .extensions import db
 
 
@@ -86,7 +87,7 @@ class DataAsset(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     project_id = db.Column(db.Integer, db.ForeignKey("projects.id"), nullable=False)
     name = db.Column(db.Text, nullable=False)
-    description = db.Column(db.Text)
+    description = db.Column(EncryptedText)
     classification = db.Column(db.Text, nullable=False, default="Внутренние")
     source_system = db.Column(db.Text)
     quality_status = db.Column(db.Text, nullable=False, default="Не оценено")
@@ -95,6 +96,9 @@ class DataAsset(db.Model):
     size_mb = db.Column(db.Float, nullable=False, default=0.0)
     last_used = db.Column(db.Date)
     copies = db.Column(db.Integer, nullable=False, default=1)
+    # Инвентаризация источника: путь и контрольная сумма файла.
+    file_path = db.Column(db.Text)
+    checksum = db.Column(db.String(64))
 
     project = db.relationship("Project", back_populates="assets")
     assignments = db.relationship(
@@ -233,7 +237,7 @@ class DataIssue(db.Model):
         db.Integer, db.ForeignKey("data_assets.id"), nullable=False
     )
     title = db.Column(db.Text, nullable=False)
-    description = db.Column(db.Text)
+    description = db.Column(EncryptedText)
     severity = db.Column(db.Text, nullable=False, default="Средняя")
     status = db.Column(db.Text, nullable=False, default="new")
     reported_by = db.Column(db.Integer, db.ForeignKey("users.id"))
