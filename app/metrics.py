@@ -119,6 +119,22 @@ def compute(weights: dict = None) -> dict:
 
     total_gb = total_mb / 1024
     stored_gb = stored_mb / 1024
+    recommendations = build_recommendations(
+        weights=weights,
+        extra_mb=extra_mb,
+        idle_mb=idle_mb,
+        scores=scores,
+        details={"no_owner": no_owner, "no_steward": no_steward,
+                 "overdue_issues": overdue, "unconfirmed": unconfirmed},
+        counts={
+            "no_owner": sum(1 for a in assets if not a.has_owner),
+            "no_steward": sum(1 for a in assets if not a.has_steward),
+            "overdue": sum(1 for i in open_issues if i.is_overdue),
+            "drafts": drafts,
+            "copies": sum(1 for a in assets if a.copies > 1),
+            "idle": sum(1 for a in assets if a.lifecycle_status != "Активен"),
+        },
+    )
     return {
         "scores": scores,
         "weights": weights,
@@ -130,6 +146,8 @@ def compute(weights: dict = None) -> dict:
             "overdue_issues": overdue,
             "unconfirmed": unconfirmed,
         },
+        "recommendations": recommendations,
+        "index_after": round(max(index - sum(r["delta"] for r in recommendations), 0.0), 1),
         "duplicates": find_duplicates(assets),
         "dark": find_dark_data(assets),
         "storage": {
@@ -142,3 +160,41 @@ def compute(weights: dict = None) -> dict:
             "energy_waste_year": round((extra_mb + idle_mb) / 1024 / 1024 * ENERGY_KWH_PER_TB_YEAR, 3),
         },
     }
+
+
+def build_recommendations(weights, extra_mb, idle_mb, scores, details, counts) -> list:
+    """Практические рекомендации и прогноз их эффекта.
+
+    delta — на сколько пунктов снизится интегральный индекс, если выполнить
+    рекомендацию полностью; freed_gb и saving — высвобождаемый объём и экономия.
+    """
+    items = []
+
+    def add(text, group_delta, group, freed_mb=0.0, resp_part=None):
+        delta = weights[group] * (resp_part / 4 if resp_part is not None else group_delta)
+        items.append({
+            "text": text,
+            "delta": round(delta, 2),
+            "freed_gb": round(freed_mb / 1024, 2),
+            "saving": round(freed_mb / 1024 * COST_RUB_PER_GB_MONTH, 2),
+        })
+
+    if counts["copies"]:
+        add(f"Удалить лишние копии у {counts['copies']} наборов данных",
+            scores["redundancy"], "redundancy", extra_mb)
+    if counts["idle"]:
+        add(f"Перевести в архив {counts['idle']} наборов, не используемых в работе",
+            scores["volume"], "volume", idle_mb)
+    if counts["no_owner"]:
+        add(f"Назначить Data Owner для {counts['no_owner']} наборов без владельца",
+            0, "responsibility", resp_part=details["no_owner"])
+    if counts["no_steward"]:
+        add(f"Назначить Data Steward для {counts['no_steward']} наборов без куратора",
+            0, "responsibility", resp_part=details["no_steward"])
+    if counts["overdue"]:
+        add(f"Закрыть или пересогласовать {counts['overdue']} просроченных проблем качества",
+            0, "responsibility", resp_part=details["overdue_issues"])
+    if counts["drafts"]:
+        add(f"Подтвердить {counts['drafts']} назначений в статусе черновика",
+            0, "responsibility", resp_part=details["unconfirmed"])
+    return items

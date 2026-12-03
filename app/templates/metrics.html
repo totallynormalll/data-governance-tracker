@@ -61,6 +61,14 @@
     </ul></div></div>
 </div>
 
+<div class="card mb-4"><div class="card-header">Рекомендации и прогноз эффекта (индекс после выполнения: {{ r.index_after }})</div>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>Рекомендация</th><th>Снижение индекса</th><th>Высвободится, ГБ</th><th>Экономия, руб./мес.</th></tr></thead>
+    <tbody>{% for x in r.recommendations %}
+      <tr><td>{{ x.text }}</td><td>−{{ x.delta }}</td><td>{{ x.freed_gb or '—' }}</td><td>{{ x.saving or '—' }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-muted">Рекомендаций нет: показатели в норме</td></tr>{% endfor %}
+    </tbody></table></div></div>
+
 <div class="row g-3 mb-4">
   <div class="col-lg-6"><div class="card h-100"><div class="card-header">Возможные дубликаты ({{ r.duplicates|length }})</div>
     <ul class="list-group list-group-flush">

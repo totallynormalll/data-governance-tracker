@@ -167,3 +167,15 @@ def test_scan_outside_root_rejected(client, storage_app, seeded, login, tmp_path
 def test_viewer_cannot_scan(client, seeded, login):
     login("viewer", "viewer123")
     assert client.get("/inventory").status_code == 403
+
+
+def test_recommendations_reduce_index(app, seeded):
+    asset = DataAsset.query.first()
+    asset.size_mb, asset.copies = 2048, 3
+    db.session.commit()
+    result = metrics.compute()
+    texts = " ".join(r["text"] for r in result["recommendations"])
+    assert "лишние копии" in texts
+    assert result["index_after"] < result["index"]
+    copy_rec = next(r for r in result["recommendations"] if "лишние копии" in r["text"])
+    assert copy_rec["freed_gb"] > 0 and copy_rec["saving"] > 0
