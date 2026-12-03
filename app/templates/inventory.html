@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Инвентаризация источника{% endblock %}
+{% block content %}
+<div class="page-header mb-4">
+  <h1 class="h3 mb-1">Подключение источника данных</h1>
+  <p class="text-muted mb-0">Сканирование каталога: сбор метаданных (имя, объём, даты, SHA-256) и регистрация наборов данных</p>
+</div>
+<div class="card"><div class="card-body">
+  <form method="post" class="row g-3">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="col-md-5">
+      <label class="form-label" for="directory">Подкаталог внутри источника</label>
+      <input class="form-control" id="directory" name="directory" placeholder="например, reports (пусто — весь источник)">
+      <div class="form-text">Корень источника: <code>{{ root }}</code></div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="project_id">Проект</label>
+      <select class="form-select" id="project_id" name="project_id" required>
+        <option value="">— выберите —</option>
+        {% for p in projects %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex align-items-end"><button class="btn btn-primary w-100" type="submit">Сканировать</button></div>
+  </form>
+</div></div>
+{% endblock %}

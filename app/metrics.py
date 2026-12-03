@@ -50,10 +50,15 @@ def integral_index(scores: dict, weights: dict = None) -> float:
 
 
 def find_duplicates(assets):
-    """Группы наборов с одинаковым названием и системой-источником."""
+    """Группы дубликатов: совпадение контрольной суммы, а при её отсутствии —
+    названия и системы-источника."""
     groups = defaultdict(list)
     for a in assets:
-        groups[(a.name.strip().lower(), (a.source_system or "").lower())].append(a)
+        if a.checksum:
+            key = ("sha256", a.checksum)
+        else:
+            key = ("name", a.name.strip().lower(), (a.source_system or "").lower())
+        groups[key].append(a)
     return [g for g in groups.values() if len(g) > 1]
 
 
