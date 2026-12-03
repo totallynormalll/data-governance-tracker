@@ -27,6 +27,7 @@
         <li class="nav-item"><a class="nav-link" href="{{ url_for('main.matrix') }}">Матрица</a></li>
         <li class="nav-item"><a class="nav-link" href="{{ url_for('main.reports') }}">Отчёты</a></li>
         <li class="nav-item"><a class="nav-link" href="{{ url_for('ops.show_metrics') }}">Токсичность</a></li>
+        {% if current_user.is_authenticated and current_user.has_role('admin', 'owner', 'steward') %}<li class="nav-item"><a class="nav-link" href="{{ url_for('ops.inventory') }}">Источник данных</a></li>{% endif %}
         <li class="nav-item"><a class="nav-link" href="{{ url_for('main.audit') }}">Журнал</a></li>
         {% if current_user.is_authenticated and current_user.has_role('admin') %}
           <li class="nav-item"><a class="nav-link" href="{{ url_for('users.list_users') }}">Пользователи</a></li>

@@ -109,3 +109,61 @@ def test_docstore_receives_audit_events(client, storage_app, seeded, login):
 
 def test_about_page_public(client):
     assert client.get("/about").status_code == 200
+
+
+def test_description_is_encrypted_in_db(app, seeded):
+    from sqlalchemy import text
+
+    asset = DataAsset.query.first()
+    asset.description = "Секретное описание набора"
+    db.session.commit()
+    raw = db.session.execute(
+        text("SELECT description FROM data_assets WHERE id = :i"), {"i": asset.id}
+    ).scalar()
+    assert raw.startswith("enc:") and "Секретное" not in raw
+    db.session.expire_all()
+    assert DataAsset.query.get(asset.id).description == "Секретное описание набора"
+
+
+def test_backup_file_is_encrypted(storage_app, seeded):
+    item = backup.create_backup("full")
+    with open(f"{storage_app.config['BACKUP_DIR']}/{item['file']}", "rb") as fh:
+        content = fh.read()
+    assert b"admin" not in content and b"password_hash" not in content
+
+
+def test_inventory_scan_finds_duplicates(client, storage_app, seeded, login, tmp_path):
+    root = tmp_path / "src"
+    root.mkdir()
+    (root / "a.txt").write_text("одинаковое содержимое", encoding="utf-8")
+    (root / "b.txt").write_text("одинаковое содержимое", encoding="utf-8")
+    (root / "c.txt").write_text("другое", encoding="utf-8")
+    storage_app.config["SCAN_ROOT"] = str(root)
+    login("steward", "steward123")
+    project = Project.query.first()
+    resp = client.post("/inventory", data={"project_id": project.id, "directory": ""})
+    assert resp.status_code == 200
+    scanned = DataAsset.query.filter(DataAsset.file_path.isnot(None)).all()
+    assert len(scanned) == 3 and all(len(a.checksum) == 64 for a in scanned)
+    groups = metrics.find_duplicates(DataAsset.query.all())
+    assert any(len(g) == 2 for g in groups)
+    # повторное сканирование не создаёт дублей записей
+    client.post("/inventory", data={"project_id": project.id, "directory": ""})
+    assert DataAsset.query.filter(DataAsset.file_path.isnot(None)).count() == 3
+
+
+def test_scan_outside_root_rejected(client, storage_app, seeded, login, tmp_path):
+    root = tmp_path / "src"
+    root.mkdir()
+    storage_app.config["SCAN_ROOT"] = str(root)
+    login("steward", "steward123")
+    project = Project.query.first()
+    resp = client.post("/inventory", data={"project_id": project.id, "directory": "../.."},
+                       follow_redirects=True)
+    assert "за пределами" in resp.get_data(as_text=True)
+    assert DataAsset.query.filter(DataAsset.file_path.isnot(None)).count() == 0
+
+
+def test_viewer_cannot_scan(client, seeded, login):
+    login("viewer", "viewer123")
+    assert client.get("/inventory").status_code == 403

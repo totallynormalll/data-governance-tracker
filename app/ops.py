@@ -1,13 +1,13 @@
 """Метрики токсичности, резервное копирование и страница «Об авторе»."""
 import json
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from . import backup, docstore, metrics
+from . import backup, docstore, metrics, scanner
 from .audit import log_action
 from .extensions import db
-from .models import MetricSnapshot
+from .models import MetricSnapshot, Project
 from .permissions import roles_required
 
 bp = Blueprint("ops", __name__)
@@ -109,6 +109,37 @@ def restore_backup(backup_id):
     return redirect(url_for("ops.backups"))
 
 
+@bp.route("/inventory", methods=["GET", "POST"])
+@roles_required("admin", "owner", "steward")
+def inventory():
+    projects = Project.query.order_by(Project.name).all()
+    summary = None
+    if request.method == "POST":
+        try:
+            project_id = int(request.form.get("project_id", ""))
+            if db.session.get(Project, project_id) is None:
+                raise ValueError
+        except ValueError:
+            flash("Выберите проект, в который нужно загрузить наборы данных.", "danger")
+            return redirect(url_for("ops.inventory"))
+        try:
+            summary = scanner.scan_directory(
+                current_app.config["SCAN_ROOT"],
+                request.form.get("directory", "").strip(),
+                project_id,
+            )
+        except scanner.ScanError as exc:
+            db.session.rollback()
+            flash(str(exc), "danger")
+            return redirect(url_for("ops.inventory"))
+        log_action(current_user, "data_assets", None, "создание",
+                   f"Инвентаризация источника: добавлено {summary['added']}, пропущено {summary['skipped']}")
+        db.session.commit()
+        flash(f"Инвентаризация завершена: добавлено {summary['added']}, "
+              f"уже известных {summary['skipped']}, ошибок чтения {summary['errors']}.", "success")
+    return render_template("inventory.html", projects=projects, root=current_app.config["SCAN_ROOT"])
+
+
 @bp.route("/about")
 def about():
-    return render_template("about.html")
+    return render_template("about.html", author=current_app.config["AUTHOR"])
