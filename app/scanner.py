@@ -61,7 +61,7 @@ def scan_directory(root: str, relative: str, project_id: int, max_files: int = 5
                         file_path=full,
                         checksum=sha256_of(full),
                         size_mb=round(stat.st_size / (1024 * 1024), 4),
-                        last_used=date.fromtimestamp(stat.st_atime),
+                        last_used=date.fromtimestamp(stat.st_mtime),
                         lifecycle_status="Активен",
                     )
                 )
